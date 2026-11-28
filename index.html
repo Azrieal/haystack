@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>haystack.fun — Cinematic Scrollytelling & Tactile Web Toys</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--font-display:'Space Grotesk',sans-serif;--font-serif:'Playfair Display',Georgia,serif;--font-sans:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,sans-serif;--bg-cream:#FAF9F6;--ink-dark:#1C1917}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;width:100%;min-height:100%;background-color:#140D07;color:var(--ink-dark);font-family:var(--font-sans);overflow-x:clip}
+.font-display{font-family:var(--font-display)}
+.font-editorial{font-family:var(--font-serif)}
+.tactile-card{background:#fff;border:2px solid #1C1917;box-shadow:0 6px 0 #1C1917;transition:transform .16s cubic-bezier(.22,1,.36,1),box-shadow .16s cubic-bezier(.22,1,.36,1);cursor:pointer}
+.tactile-card:hover{transform:translateY(-3px);box-shadow:0 9px 0 #1C1917}
+.tactile-card:active{transform:translateY(4px);box-shadow:0 2px 0 #1C1917}
+.tactile-btn{border:2px solid #1C1917;box-shadow:0 4px 0 #1C1917;transition:transform .12s cubic-bezier(.22,1,.36,1),box-shadow .12s cubic-bezier(.22,1,.36,1),background-color .15s ease;user-select:none;-webkit-user-select:none}
+.tactile-btn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 6px 0 #1C1917}
+.tactile-btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #1C1917}
+.game-view{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas.interactive-canvas{display:block;width:100%;height:100%;touch-action:none}
+.bubble-cell{position:relative;aspect-ratio:1/1;border-radius:9999px;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.95) 0%,rgba(224,242,254,.85) 35%,rgba(147,197,253,.65) 75%,rgba(96,165,250,.85) 100%);border:2px solid rgba(28,25,23,.22);box-shadow:inset 0 -4px 8px rgba(37,99,235,.22),0 4px 6px rgba(28,25,23,.12);transition:transform .14s cubic-bezier(.34,1.56,.64,1),box-shadow .14s ease,background .15s ease;cursor:pointer;touch-action:none}
+.bubble-cell::after{content:'';position:absolute;top:18%;left:22%;width:28%;height:18%;border-radius:9999px;background:rgba(255,255,255,.85);transform:rotate(-28deg);pointer-events:none}
+.bubble-cell:hover:not(.popped){transform:scale(1.04)}
+.bubble-cell.popped{transform:scale(.88);background:radial-gradient(circle at 50% 50%,rgba(226,232,240,.45) 0%,rgba(203,213,225,.65) 100%);border:1.5px dashed rgba(28,25,23,.22);box-shadow:inset 0 2px 5px rgba(28,25,23,.18);cursor:default}
+.bubble-cell.popped::after{display:none}
+@keyframes popModal{0%{opacity:0;transform:scale(.9) translateY(14px)}100%{opacity:1;transform:scale(1) translateY(0)}}
+.animate-story-card{animation:popModal .35s cubic-bezier(.16,1,.3,1) forwards}
+#globalNavBar,.safe-top{padding-top:calc(env(safe-area-inset-top,0px) + .75rem)}
+.bubble-cell.tough:not(.popped){border:3px solid rgba(28,25,23,.62)}
+.bubble-cell.dented{transform:scale(.93);filter:saturate(.6) brightness(.93)}
+.chip{display:inline-flex;align-items:center;gap:.375rem;border-radius:9999px;border:2px solid transparent;padding:.25rem .625rem;font-size:.75rem;font-weight:600;color:#78716c;cursor:pointer;transition:background-color .15s,border-color .15s,box-shadow .15s}
+.chip:hover{background:rgba(255,255,255,.6)}
+.chip.on{border-color:#1C1917;background:#fff;color:#1C1917;box-shadow:0 2px 0 #1C1917}
+.chip.sm{padding:.2rem .5rem;font-size:11px}
+</style>
+</head>
+<body class="antialiased selection:bg-amber-300 selection:text-stone-950">
+
+<nav id="globalNavBar" class="fixed top-0 left-0 right-0 z-50 px-3 sm:px-6 pb-3 sm:pb-4 flex items-center justify-between pointer-events-none">
+  <button id="navBrandBtn" class="pointer-events-auto tactile-btn bg-[#FAF9F6] px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-2xl flex items-center gap-2 group">
+    <div class="w-7 h-7 rounded-lg bg-amber-300 border-2 border-stone-900 flex items-center justify-center transition-transform group-hover:-rotate-6">
+      <svg class="w-4 h-4 text-stone-900 -rotate-45" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M2 12h18"/><ellipse cx="19" cy="12" rx="3" ry="1.5"/></svg>
+    </div>
+    <span class="font-display text-base sm:text-lg font-bold tracking-tight text-stone-900">haystack<span class="text-amber-600">.fun</span></span>
+  </button>
+  <div class="pointer-events-auto bg-[#FAF9F6]/95 backdrop-blur-md border-2 border-stone-900 shadow-[0_4px_0_#1C1917] rounded-2xl p-1 flex items-center gap-1" role="tablist" aria-label="Site Pages">
+    <button id="tabStoryBtn" role="tab" aria-selected="true" class="px-3 sm:px-4 py-1.5 rounded-xl font-display text-xs sm:text-sm font-bold transition-colors bg-amber-300 text-stone-950">Story Intro</button>
+    <button id="tabHubBtn" role="tab" aria-selected="false" class="px-3 sm:px-4 py-1.5 rounded-xl font-display text-xs sm:text-sm font-bold transition-colors text-stone-600 hover:bg-stone-200/70">Games Hub</button>
+  </div>
+  <div class="pointer-events-auto flex items-center gap-2">
+    <button id="skipIntroPillBtn" class="tactile-btn bg-stone-900 text-amber-200 hover:bg-stone-800 px-3 py-2 rounded-2xl font-display text-xs font-bold hidden sm:flex items-center gap-1"><span>Skip Intro</span><span>↓</span></button>
+    <button id="globalMuteBtn" class="tactile-btn bg-[#FAF9F6] px-3 py-2 rounded-2xl flex items-center gap-1.5 text-xs sm:text-sm font-bold text-stone-900" aria-label="Toggle Sound">
+      <span class="global-sound-on flex items-center gap-1.5">
+        <svg class="w-4 h-4 text-amber-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+        <span class="hidden md:inline">Sound On</span>
+      </span>
+      <span class="global-sound-off hidden flex items-center gap-1.5 text-stone-400">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>
+        <span class="hidden md:inline">Muted</span>
+      </span>
+    </button>
+  </div>
+</nav>
+
+<section id="storyIntroPage" class="relative w-full h-[500vh] bg-[#140D07]">
+  <div class="sticky top-0 left-0 w-full h-screen overflow-hidden">
+    <canvas id="scrollyCanvas" class="block w-full h-full"></canvas>
+    <div id="storyStage1" class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-6">
+      <span class="font-display text-xs sm:text-sm uppercase tracking-[0.28em] text-amber-300/90 font-semibold mb-4">Chapter I • Golden Hour</span>
+      <h1 class="font-editorial text-4xl sm:text-6xl md:text-7xl font-bold text-[#FAF9F6] tracking-tight leading-[1.04] max-w-4xl drop-shadow-[0_4px_24px_rgba(0,0,0,0.65)]">STILLNESS IN THE CHAOS</h1>
+      <p class="font-sans text-sm sm:text-lg text-amber-100/80 mt-4 max-w-md font-normal tracking-wide">Scroll slowly to part the noise</p>
+      <p id="musicHint" class="font-sans text-xs sm:text-sm text-amber-200/70 mt-2">🎧 Tap anywhere once to start the soothing music</p>
+      <div class="mt-10 flex flex-col items-center gap-2 text-amber-200/75">
+        <div class="w-6 h-10 rounded-full border-2 border-amber-200/50 flex justify-center p-1.5"><div class="w-1.5 h-2.5 rounded-full bg-amber-300 animate-bounce"></div></div>
+        <span class="text-[11px] font-display uppercase tracking-widest">Scroll Down</span>
+      </div>
+    </div>
+    <div id="storyStage2" class="pointer-events-none absolute inset-0 flex flex-col items-center justify-start pt-24 sm:pt-28 text-center px-6 opacity-0">
+      <div class="bg-stone-950/65 backdrop-blur-md border border-amber-200/20 px-6 py-4 sm:px-8 sm:py-5 rounded-3xl max-w-xl shadow-2xl">
+        <span class="font-display text-[11px] uppercase tracking-[0.24em] text-amber-300 font-bold">Chapter II • Tactile Weight</span>
+        <h2 class="font-editorial italic text-2xl sm:text-4xl text-[#FAF9F6] mt-1.5 leading-snug">“Every strand has weight. Every pause has rhythm.”</h2>
+      </div>
+    </div>
+    <div id="storyStage3" class="pointer-events-none absolute inset-0 flex flex-col items-center justify-start pt-24 sm:pt-28 text-center px-6 opacity-0">
+      <div class="bg-stone-950/70 backdrop-blur-md border border-amber-200/25 px-6 py-4 sm:px-8 sm:py-5 rounded-3xl max-w-xl shadow-2xl">
+        <span class="font-display text-[11px] uppercase tracking-[0.24em] text-sky-200 font-bold">Chapter III • Clarity</span>
+        <h2 class="font-editorial text-2xl sm:text-4xl text-white mt-1.5 leading-snug">One quiet detail waiting to be found.</h2>
+      </div>
+    </div>
+    <div id="storyStage4" class="pointer-events-none absolute inset-0 flex items-center justify-center px-4 opacity-0">
+      <div id="portalCtaCard" class="bg-[#FAF9F6] border-2 border-stone-900 shadow-[0_12px_0_#1C1917] rounded-[2rem] p-7 sm:p-10 max-w-md w-full text-center">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-200 border border-stone-900/20 text-xs font-display font-bold uppercase tracking-wider text-stone-900 mb-4"><span>4 Tactile Web Toys Ready</span></div>
+        <h2 class="font-editorial text-3xl sm:text-4xl font-bold text-stone-900 leading-tight">Ready to brush the hay yourself?</h2>
+        <p class="text-sm sm:text-base text-stone-600 mt-3 leading-relaxed">Step inside the interactive toybox to part golden haystacks, rake zen sand, stack river stones, and pop endless bubbles.</p>
+        <button id="enterToyboxBtn" class="tactile-btn mt-6 w-full py-4 px-6 rounded-2xl bg-amber-300 hover:bg-amber-200 text-stone-950 font-display font-bold text-base sm:text-lg flex items-center justify-center gap-2"><span>Enter the Toybox</span><span>→</span></button>
+        <p class="text-xs text-stone-500 mt-3">or keep scrolling ↓</p>
+      </div>
+    </div>
+    <div class="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-3 bg-stone-950/75 backdrop-blur-md border border-white/15 px-4 py-2 rounded-full">
+      <span id="scrollStageLabel" class="font-display text-[11px] font-bold uppercase tracking-wider text-amber-200 whitespace-nowrap">01 / Intro</span>
+      <div class="w-28 sm:w-44 h-1.5 bg-white/15 rounded-full overflow-hidden"><div id="scrollProgressBar" class="h-full bg-amber-300 rounded-full w-0"></div></div>
+      <span id="scrollPercentText" class="font-mono text-[11px] text-amber-100/80 tabular-nums w-8 text-right">0%</span>
+    </div>
+  </div>
+</section>
+
+<div id="hayBridge" class="relative w-full" style="height:clamp(110px,20vw,200px);background:repeating-linear-gradient(103deg,rgba(250,204,21,.16) 0 2px,transparent 2px 9px),repeating-linear-gradient(77deg,rgba(217,119,6,.22) 0 3px,transparent 3px 13px),#6B4010">
+  <svg class="absolute bottom-0 left-0 w-full" style="height:55%" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 46 Q60 14 120 44 T240 40 T360 48 T480 34 T600 50 T720 36 T840 48 T960 32 T1080 50 T1200 38 T1320 48 T1440 36 V80 H0 Z" fill="#D9A441"/><path d="M0 60 Q80 36 160 58 T320 54 T480 60 T640 50 T800 60 T960 48 T1120 60 T1280 52 T1440 58 V80 H0 Z" fill="#FAF9F6"/></svg>
+</div>
+<section id="gamesHubPage" class="min-h-screen bg-[#FAF9F6] pt-24 pb-10 px-4 sm:px-8">
+  <div class="max-w-5xl mx-auto flex flex-col justify-between min-h-[calc(100vh-8.5rem)]">
+    <div>
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 sm:mb-10">
+        <div class="max-w-2xl">
+          <span class="inline-block text-xs font-display font-bold uppercase tracking-widest text-amber-700 bg-amber-200/70 px-3 py-1 rounded-full mb-3">Tactile ASMR Arcade</span>
+          <h1 class="font-display text-4xl sm:text-5xl font-bold tracking-tight text-stone-900 leading-[1.08]">Tiny tactile toys for a quiet mind.</h1>
+          <p class="text-base sm:text-lg text-stone-600 mt-2.5 leading-relaxed">Zero stress, no accounts, and instant browser physics. Tap any card to play.</p>
+        </div>
+        <button id="replayStoryBtn" class="tactile-btn self-start sm:self-end bg-white hover:bg-stone-100 text-stone-900 px-4 py-2.5 rounded-2xl font-display text-xs sm:text-sm font-bold flex items-center gap-2 shrink-0"><span>↑ Replay Story Intro</span></button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-5 sm:gap-6">
+        <article id="launchHaystackCard" class="tactile-card md:col-span-12 rounded-3xl p-6 sm:p-8 bg-gradient-to-br from-amber-100 via-amber-50 to-orange-100 relative overflow-hidden group">
+          <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative z-10">
+            <div class="max-w-lg">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-300/85 border border-stone-900/20 text-xs font-bold uppercase tracking-wider text-stone-900 mb-3"><span>★ Featured Toy</span><span>•</span><span>3 Material Themes</span></div>
+              <h2 class="font-display text-3xl sm:text-4xl font-bold text-stone-900 tracking-tight">Needle in a Haystack</h2>
+              <p class="text-stone-700 text-sm sm:text-base mt-2.5 leading-relaxed">Brush aside golden straw, crunchy autumn maple leaves, or warm beach sand with springy physics and real-time ASMR rustling to uncover lost treasures.</p>
+              <div class="mt-6 flex flex-wrap items-center gap-3">
+                <span class="tactile-btn inline-flex items-center gap-2 bg-amber-400 group-hover:bg-amber-300 text-stone-950 font-display font-bold text-base px-6 py-3 rounded-2xl"><span>Play Now</span>
+                  <svg class="w-5 h-5 transition-transform group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg></span>
+                <div class="flex flex-col gap-1.5 px-1">
+                  <div class="flex items-center gap-1 flex-wrap"><span class="text-[10px] uppercase tracking-wider text-stone-500 font-bold mr-1 w-14">Material</span>
+                    <button type="button" class="chip on" data-kind="theme" data-val="hay"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>Hay</button>
+                    <button type="button" class="chip" data-kind="theme" data-val="leaves"><span class="w-2.5 h-2.5 rounded-full bg-orange-600"></span>Leaves</button>
+                    <button type="button" class="chip" data-kind="theme" data-val="sand"><span class="w-2.5 h-2.5 rounded-full bg-yellow-300 border border-stone-400"></span>Sand</button></div>
+                  <div class="flex items-center gap-1 flex-wrap"><span class="text-[10px] uppercase tracking-wider text-stone-500 font-bold mr-1 w-14">Mode</span>
+                    <button type="button" class="chip on" data-kind="needle" data-val="normal">Normal</button>
+                    <button type="button" class="chip" data-kind="needle" data-val="hard">Hard</button>
+                    <button type="button" class="chip" data-kind="needle" data-val="extreme">Extreme</button></div>
+                </div>
+              </div>
+            </div>
+            <div class="w-full md:w-72 h-44 sm:h-48 rounded-2xl bg-[#382415] border-2 border-stone-900 shadow-inner relative overflow-hidden flex items-center justify-center shrink-0">
+              <div class="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(251,191,36,0.35),transparent_70%)]"></div>
+              <svg class="w-60 h-40 transition-transform duration-500 group-hover:scale-105" viewBox="0 0 240 160" fill="none">
+                <g transform="translate(120, 82) rotate(-24)"><path d="M-42 0 L34 -2.5 A2.5 2.5 0 0 1 34 2.5 Z" fill="#F8FAFC" stroke="#334155" stroke-width="1"/><ellipse cx="28" cy="0" rx="4" ry="1" fill="#1E293B"/><path d="M-8 -10 L-6 -3 L1 -1 L-6 1 L-8 8 L-10 1 L-17 -1 L-10 -3 Z" fill="#FFFFFF"/></g>
+                <path d="M18 42 Q 70 30, 115 55" stroke="#EAB308" stroke-width="5" stroke-linecap="round"/><path d="M25 118 Q 75 125, 118 104" stroke="#D97706" stroke-width="5.5" stroke-linecap="round"/><path d="M215 36 Q 165 44, 132 62" stroke="#F59E0B" stroke-width="5" stroke-linecap="round"/><path d="M222 122 Q 170 112, 134 98" stroke="#CA8A04" stroke-width="5.5" stroke-linecap="round"/><path d="M40 22 Q 95 45, 102 72" stroke="#FACC15" stroke-width="4" stroke-linecap="round"/><path d="M198 138 Q 150 115, 144 86" stroke="#FBBF24" stroke-width="4.5" stroke-linecap="round"/>
+              </svg>
+            </div>
+          </div>
+        </article>
+        <article id="launchZenSandCard" class="tactile-card md:col-span-4 rounded-3xl p-6 bg-[#F6EFE2] flex flex-col justify-between group">
+          <div>
+            <div class="flex items-center justify-between mb-4"><span class="px-2.5 py-1 rounded-full bg-stone-900/10 text-xs font-bold text-stone-800">Toy #02</span>
+              <div class="w-11 h-11 rounded-2xl bg-amber-200/80 border-2 border-stone-900 flex items-center justify-center transition-transform group-hover:rotate-6"><svg class="w-6 h-6 text-stone-900" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16"/><path d="M6 6v12"/><path d="M10 6v12"/><path d="M14 6v12"/><path d="M18 6v12"/></svg></div></div>
+            <h3 class="font-display text-2xl font-bold text-stone-900">Zen Sand Garden</h3>
+            <p class="text-sm text-stone-600 mt-2 leading-relaxed">Carve smooth, parallel ripples around mossy river stones with granular mineral audio.</p>
+          </div>
+          <div class="mt-6 pt-4 border-t border-stone-900/10 flex items-center justify-between text-sm font-bold text-stone-900"><span>Rake Sand</span><span class="transition-transform group-hover:translate-x-1">→</span></div>
+        </article>
+        <article id="launchBubbleCard" class="tactile-card md:col-span-4 rounded-3xl p-6 bg-[#EFF6FF] flex flex-col justify-between group">
+          <div>
+            <div class="flex items-center justify-between mb-4"><span class="px-2.5 py-1 rounded-full bg-blue-900/10 text-xs font-bold text-blue-950">Toy #03</span>
+              <div class="w-11 h-11 rounded-2xl bg-sky-200 border-2 border-stone-900 flex items-center justify-center transition-transform group-hover:-rotate-6"><svg class="w-6 h-6 text-stone-900" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8" fill="#BAE6FD"/><path d="M9 9.5a3 3 0 0 1 3-2" stroke="white" stroke-width="2.2" stroke-linecap="round"/></svg></div></div>
+            <h3 class="font-display text-2xl font-bold text-stone-900">Bubble Wrap Pop</h3>
+            <p class="text-sm text-stone-600 mt-2 leading-relaxed">Tap or drag-swipe across plump, glossy air bubbles for crisp pneumatic pops.</p>
+            <div class="mt-3 flex items-center gap-1 flex-wrap">
+              <button type="button" class="chip sm on" data-kind="bubble" data-val="normal">Normal</button>
+              <button type="button" class="chip sm" data-kind="bubble" data-val="hard">Hard</button>
+              <button type="button" class="chip sm" data-kind="bubble" data-val="extreme">Extreme</button>
+            </div>
+          </div>
+          <div class="mt-6 pt-4 border-t border-stone-900/10 flex items-center justify-between text-sm font-bold text-stone-900"><span>Start Popping</span><span class="transition-transform group-hover:translate-x-1">→</span></div>
+        </article>
+        <article id="launchPebbleCard" class="tactile-card md:col-span-4 rounded-3xl p-6 bg-[#ECFDF5] flex flex-col justify-between group">
+          <div>
+            <div class="flex items-center justify-between mb-4"><span class="px-2.5 py-1 rounded-full bg-emerald-900/10 text-xs font-bold text-emerald-950">Toy #04 • New</span>
+              <div class="w-11 h-11 rounded-2xl bg-emerald-200 border-2 border-stone-900 flex items-center justify-center transition-transform group-hover:rotate-6"><svg class="w-6 h-6 text-stone-900" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="18" rx="7" ry="2.5" fill="#A7F3D0"/><ellipse cx="12" cy="13" rx="5.2" ry="2.2" fill="#6EE7B7"/><ellipse cx="12" cy="8.5" rx="3.4" ry="1.8" fill="#34D399"/></svg></div></div>
+            <h3 class="font-display text-2xl font-bold text-stone-900">Smooth Pebble Stack</h3>
+            <p class="text-sm text-stone-600 mt-2 leading-relaxed">Drop and balance smooth river stones onto a wooden pedestal with wooden clack sounds.</p>
+          </div>
+          <div class="mt-6 pt-4 border-t border-stone-900/10 flex items-center justify-between text-sm font-bold text-stone-900"><span>Stack Stones</span><span class="transition-transform group-hover:translate-x-1">→</span></div>
+        </article>
+      </div>
+    </div>
+    <footer class="mt-10 py-4 text-center sm:text-left flex flex-col sm:flex-row items-center justify-between text-xs text-stone-500 gap-2 border-t border-stone-200">
+      <span>haystack.fun — Prototype 3 • Scrollytelling + Tactile Toybox</span><span>Works best with sound on • Mobile & Desktop ready</span>
+    </footer>
+  </div>
+</section>
+
+<div id="haystackView" class="game-view hidden z-50">
+  <canvas id="haystackCanvas" class="interactive-canvas"></canvas>
+  <div class="safe-top pointer-events-none fixed top-0 left-0 right-0 z-20 px-3 sm:px-5 pb-3 flex items-center justify-between gap-2">
+    <button id="backFromHaystackBtn" class="pointer-events-auto tactile-btn bg-[#FAF9F6] text-stone-900 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-display font-bold">← Hub</button>
+    <div class="pointer-events-auto bg-stone-900/85 backdrop-blur-md text-amber-50 border border-white/15 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium shadow-lg"><span id="targetPromptText">Find the Silver Needle</span></div>
+    <div class="pointer-events-auto flex items-center gap-2">
+      <div class="bg-stone-900/85 backdrop-blur-md text-amber-100 border border-white/15 px-3 py-1.5 rounded-xl font-mono text-xs sm:text-sm font-semibold tabular-nums shadow-lg"><span id="haystackTimer">0.0s</span></div>
+      <button class="game-mute-btn tactile-btn bg-[#FAF9F6] text-stone-900 p-2 rounded-xl" aria-label="Toggle Sound">
+        <svg class="global-sound-on w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+        <svg class="global-sound-off hidden w-4 h-4 text-stone-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>
+      </button>
+    </div>
+  </div>
+  <div class="pointer-events-none fixed bottom-0 left-0 right-0 z-20 px-3 sm:px-5 pt-3 flex flex-col items-center gap-2.5" style="padding-bottom:calc(env(safe-area-inset-bottom,0px) + .75rem)">
+    <div id="haystackToast" class="opacity-0 transition-opacity duration-300 bg-stone-900/85 text-amber-100 text-xs font-medium px-4 py-1.5 rounded-full backdrop-blur-md shadow-md">Brush gently to part the pile...</div>
+    <div class="pointer-events-auto flex flex-wrap items-center justify-center gap-2">
+      <div class="flex items-center gap-2">
+        <button id="breezeActionBtn" class="tactile-btn bg-sky-200 hover:bg-sky-100 text-stone-900 px-3.5 py-2 rounded-2xl text-xs font-bold flex items-center gap-1.5">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"></path><path d="M9.6 4.6A2 2 0 1 1 11 8H2"></path><path d="M12.6 19.4A2 2 0 1 0 14 16H2"></path></svg><span>Gentle Breeze</span></button>
+        <button id="freshPileBtn" class="tactile-btn bg-[#FAF9F6] hover:bg-stone-100 text-stone-900 px-3.5 py-2 rounded-2xl text-xs font-bold flex items-center gap-1.5">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg><span>Shuffle</span></button>
+      </div>
+    </div>
+  </div>
+  <div id="storyResultModal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-stone-950/60 backdrop-blur-sm">
+    <div class="animate-story-card bg-[#FAF9F6] border-2 border-stone-900 shadow-[0_10px_0_#1C1917] rounded-[2rem] max-w-xs w-full p-6 text-center relative overflow-hidden">
+      <div id="storyCardBanner" class="w-full h-24 rounded-2xl bg-gradient-to-br from-amber-300 via-amber-200 to-orange-200 border-2 border-stone-900 flex flex-col items-center justify-center mb-5 relative">
+        <span id="storyThemeBadge" class="px-3 py-0.5 rounded-full bg-stone-900 text-amber-200 text-[10px] font-bold uppercase tracking-widest">Golden Haystack</span>
+        <div id="storyArtifactIcon" class="mt-2 text-2xl">🪡</div>
+      </div>
+      <h3 class="font-display text-2xl font-bold text-stone-900 tracking-tight">Treasure Uncovered!</h3>
+      <p id="storySubtitle" class="text-xs text-stone-500 mt-1">You found the glinting silver needle</p>
+      <div class="grid grid-cols-2 gap-2.5 my-5">
+        <div class="bg-white border-2 border-stone-900 rounded-2xl p-3"><div class="text-[10px] font-bold uppercase tracking-wider text-stone-400">Time</div><div id="storyTimeStat" class="font-display text-2xl font-bold text-stone-900 mt-0.5">8.4s</div></div>
+        <div class="bg-white border-2 border-stone-900 rounded-2xl p-3"><div class="text-[10px] font-bold uppercase tracking-wider text-stone-400">Brushed</div><div id="storyBrushedStat" class="font-display text-2xl font-bold text-stone-900 mt-0.5">142</div></div>
+      </div>
+      <div class="text-[11px] font-display font-bold text-stone-400 mb-5">haystack.fun</div>
+      <div class="flex flex-col gap-2.5">
+        <button id="copyStoryBtn" class="tactile-btn w-full py-3 rounded-xl bg-amber-300 hover:bg-amber-200 text-stone-950 font-display font-bold text-sm flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg><span id="copyStoryLabel">Copy Result</span></button>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="playAgainSameBtn" class="tactile-btn py-2.5 rounded-xl bg-white hover:bg-stone-100 text-stone-900 font-bold text-xs">Play Again</button>
+          <button id="nextThemeBtn" class="tactile-btn py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-bold text-xs">Back to Hub →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="zenSandView" class="game-view hidden z-50 bg-[#EFE6D5]">
+  <canvas id="zenSandCanvas" class="interactive-canvas"></canvas>
+  <div class="safe-top pointer-events-none fixed top-0 left-0 right-0 z-20 px-3 sm:px-5 pb-3 flex items-center justify-between">
+    <button id="backFromZenBtn" class="pointer-events-auto tactile-btn bg-[#FAF9F6] text-stone-900 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-display font-bold">← Hub</button>
+    <div class="pointer-events-auto bg-stone-900/75 backdrop-blur-md text-stone-100 px-4 py-1.5 rounded-full text-xs font-medium">Drag across the sand to rake calm ripples</div>
+    <button id="smoothSandBtn" class="pointer-events-auto tactile-btn bg-amber-200 hover:bg-amber-100 text-stone-900 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-display font-bold">Clear Rake</button>
+  </div>
+</div>
+
+<div id="bubbleWrapView" class="hidden fixed inset-0 z-50 bg-[#EFF6FF] overflow-y-auto flex flex-col">
+  <div class="safe-top sticky top-0 z-20 px-3 sm:px-5 pb-3 flex items-center justify-between max-w-3xl w-full mx-auto">
+    <button id="backFromBubbleBtn" class="tactile-btn bg-white text-stone-900 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-display font-bold">← Hub</button>
+    <div class="bg-white border-2 border-stone-900 shadow-[0_3px_0_#1C1917] px-4 py-1.5 rounded-full text-xs sm:text-sm font-display font-bold text-stone-900">Popped: <span id="bubblePopCount" class="text-blue-600 tabular-nums">0</span><span id="bubbleModeInfo" class="text-stone-400 tabular-nums"></span></div>
+    <button id="freshSheetBtn" class="tactile-btn bg-sky-300 hover:bg-sky-200 text-stone-950 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-display font-bold">Fresh Sheet</button>
+  </div>
+  <div class="flex-1 flex items-center justify-center p-4 sm:p-6">
+    <div id="bubbleGrid" class="w-full max-w-xl bg-white/80 backdrop-blur-sm border-2 border-stone-900 shadow-[0_8px_0_#1C1917] rounded-3xl p-4 sm:p-6 grid grid-cols-6 sm:grid-cols-8 gap-2.5 sm:gap-3"></div>
+  </div>
+</div>
+
+<div id="pebbleStackView" class="game-view hidden z-50 bg-[#ECFDF5]">
+  <canvas id="pebbleCanvas" class="interactive-canvas"></canvas>
+  <div class="safe-top pointer-events-none fixed top-0 left-0 right-0 z-20 px-3 sm:px-5 pb-3 flex items-center justify-between">
+    <button id="backFromPebbleBtn" class="pointer-events-auto tactile-btn bg-[#FAF9F6] text-stone-900 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-display font-bold">← Hub</button>
+    <div class="pointer-events-auto bg-white border-2 border-stone-900 shadow-[0_3px_0_#1C1917] px-4 py-1.5 rounded-full text-xs sm:text-sm font-display font-bold text-stone-900">Stacked: <span id="pebbleHeightStat" class="text-emerald-700 tabular-nums">0</span><span class="text-stone-400 mx-1.5">•</span>Best: <span id="pebbleBestStat" class="text-stone-700 tabular-nums">0</span></div>
+    <button id="resetPebbleBtn" class="pointer-events-auto tactile-btn bg-emerald-200 hover:bg-emerald-100 text-stone-900 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-display font-bold">New Stack</button>
+  </div>
+  <div class="pointer-events-none fixed left-0 right-0 z-20 flex justify-center px-4" style="bottom:calc(env(safe-area-inset-bottom,0px) + 1.5rem)">
+    <div id="pebbleHintBanner" class="bg-stone-900/80 backdrop-blur-md text-emerald-50 px-4 py-2 rounded-full text-xs font-medium shadow-lg">Tap or click anywhere to drop the river stone gently onto the stack</div>
+  </div>
+</div>
+
+<script>
+class TactileAudioEngine{
+  constructor(){this.ctx=null;this.isMuted=false;this.initialized=false;this.noiseGain=null;this.noiseFilter=null}
+  init(){
+    if(this.initialized){if(this.ctx&&this.ctx.state==='suspended')this.ctx.resume();return}
+    try{
+      const A=window.AudioContext||window.webkitAudioContext;this.ctx=new A();
+      const n=this.ctx.sampleRate*3,buf=this.ctx.createBuffer(1,n,this.ctx.sampleRate),d=buf.getChannelData(0);
+      let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+      for(let i=0;i<n;i++){const w=Math.random()*2-1;
+        b0=.99886*b0+w*.0555179;b1=.99332*b1+w*.0750759;b2=.969*b2+w*.153852;b3=.8665*b3+w*.3104856;b4=.55*b4+w*.5329522;b5=-.7616*b5-w*.016898;
+        d[i]=(b0+b1+b2+b3+b4+b5+b6+w*.5362)*.09;b6=w*.115926}
+      const src=this.ctx.createBufferSource();src.buffer=buf;src.loop=true;
+      this.noiseFilter=this.ctx.createBiquadFilter();this.noiseFilter.type='bandpass';this.noiseFilter.frequency.value=1700;this.noiseFilter.Q.value=1.3;
+      this.noiseGain=this.ctx.createGain();this.noiseGain.gain.value=.0001;
+      src.connect(this.noiseFilter);this.noiseFilter.connect(this.noiseGain);this.noiseGain.connect(this.ctx.destination);src.start(0);
+      this.initialized=true;const mh=document.getElementById('musicHint');if(mh)mh.remove();if(typeof music!=='undefined')music.onReady();
+    }catch(e){console.warn('Audio init skipped:',e)}
+  }
+  _blip(type,f0,f1,t1,g0,dur,stop){
+    this.init();if(!this.ctx||this.isMuted)return;
+    const now=this.ctx.currentTime,o=this.ctx.createOscillator(),g=this.ctx.createGain();
+    o.type=type;o.frequency.setValueAtTime(f0,now);o.frequency.exponentialRampToValueAtTime(f1,now+t1);
+    g.gain.setValueAtTime(g0,now);g.gain.exponentialRampToValueAtTime(.001,now+dur);
+    o.connect(g);g.connect(this.ctx.destination);o.start(now);o.stop(now+stop);
+  }
+  playClick(p=520){this._blip('triangle',p,140,.035,.14,.038,.04)}
+  playBubblePop(){const s=320+Math.random()*140;this._blip('sine',s,s*2.4,.045,.24,.055,.06)}
+  playStoneClack(h=0){const b=280+Math.min(h*24,340);this._blip('sine',b,b*.45,.09,.26,.1,.11)}
+  playScrollRustle(intensity=.4){
+    if(!this.initialized||!this.ctx||this.isMuted)return;
+    const now=this.ctx.currentTime,dur=.045,buf=this.ctx.createBuffer(1,Math.floor(this.ctx.sampleRate*dur),this.ctx.sampleRate),ch=buf.getChannelData(0);
+    for(let i=0;i<ch.length;i++)ch[i]=(Math.random()*2-1)*Math.sin((i/ch.length)*Math.PI);
+    const s=this.ctx.createBufferSource();s.buffer=buf;
+    const f=this.ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=1900+Math.random()*900;f.Q.value=2.2;
+    const g=this.ctx.createGain();g.gain.setValueAtTime(Math.min(.11,intensity*.09),now);g.gain.exponentialRampToValueAtTime(.0001,now+dur);
+    s.connect(f);f.connect(g);g.connect(this.ctx.destination);s.start(now);
+  }
+  updateBrushSound(intensity,theme='hay'){
+    if(!this.initialized||!this.ctx||this.isMuted){if(this.noiseGain&&this.ctx)this.noiseGain.gain.setTargetAtTime(.0001,this.ctx.currentTime,.06);return}
+    const c=Math.min(1,Math.max(0,intensity));let bf=1600,fs=1500,q=1.4,mg=.34;
+    if(theme==='leaves'){bf=2200;fs=1900;q=2.1;mg=.38}
+    else if(theme==='sand'){bf=2900;fs=1400;q=.85;mg=.26}
+    else if(theme==='zen'){bf=950;fs=650;q=1.6;mg=.24}
+    const t=this.ctx.currentTime;
+    this.noiseFilter.Q.setTargetAtTime(q,t,.1);this.noiseFilter.frequency.setTargetAtTime(bf+c*fs,t,.07);this.noiseGain.gain.setTargetAtTime(c*mg,t,.05);
+  }
+  playBreeze(){
+    this.init();if(!this.ctx||this.isMuted)return;
+    const now=this.ctx.currentTime,o=this.ctx.createOscillator(),g=this.ctx.createGain();
+    o.type='sine';o.frequency.setValueAtTime(150,now);o.frequency.exponentialRampToValueAtTime(340,now+.35);
+    g.gain.setValueAtTime(.001,now);g.gain.linearRampToValueAtTime(.06,now+.14);g.gain.exponentialRampToValueAtTime(.0001,now+.55);
+    o.connect(g);g.connect(this.ctx.destination);o.start(now);o.stop(now+.6);
+  }
+  playCelebrationChord(){
+    this.init();if(!this.ctx||this.isMuted)return;
+    const now=this.ctx.currentTime;
+    [523.25,659.25,783.99,987.77,1174.66].forEach((f,i)=>{
+      const t=now+i*.08,o=this.ctx.createOscillator(),g=this.ctx.createGain();
+      o.type='sine';o.frequency.setValueAtTime(f,t);
+      g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.11,t+.025);g.gain.exponentialRampToValueAtTime(.0001,t+2.4);
+      o.connect(g);g.connect(this.ctx.destination);o.start(t);o.stop(t+2.5);
+    });
+  }
+  toggleMute(){
+    this.isMuted=!this.isMuted;
+    if(this.isMuted&&this.noiseGain&&this.ctx)this.noiseGain.gain.setTargetAtTime(.0001,this.ctx.currentTime,.04);
+    if(typeof music!=='undefined')music.applyMute();
+    return this.isMuted;
+  }
+}
+const audio=new TactileAudioEngine();
+
+const m2f=m=>440*Math.pow(2,(m-69)/12);
+const MUSIC={
+  story:{wave:'sine',padLen:10,att:3.2,pk:.022,lp:1100,chords:[[50,57,61,64],[47,54,59,62],[43,50,54,57],[45,52,57,61]],scale:[74,76,78,81,83,86,88],nw:'sine',npk:.07,dec:3,gap:[2,4.5],part:[2.76,.25]},
+  haystack:{wave:'triangle',padLen:8,att:2.4,pk:.016,lp:800,chords:[[48,55,59,64],[45,52,57,60],[41,48,53,57],[43,50,55,59]],scale:[72,74,76,79,81,84,86],nw:'triangle',npk:.06,dec:1.8,gap:[1.2,2.8],part:[2,.15]},
+  zen:{wave:'sine',padLen:12,att:4,pk:.022,lp:700,chords:[[38,45,50,57],[38,46,53,57]],scale:[62,64,65,69,70,74,76,77,81],nw:'triangle',npk:.08,dec:3.4,gap:[2.6,5.5],part:[2,.3],pair:.3},
+  bubble:{wave:'sine',padLen:6,att:1.4,pk:.014,lp:1400,chords:[[53,60,65,69],[50,57,62,65],[46,53,58,62],[48,55,60,64]],scale:[77,79,81,84,86,89,91],nw:'sine',npk:.065,dec:1.1,gap:[.5,1.4],part:[0,0],pair:.2},
+  pebble:{wave:'sine',padLen:9,att:3,pk:.02,lp:900,chords:[[45,52,57,60],[41,48,53,57],[43,50,55,59],[40,47,52,55]],scale:[69,72,74,76,79,81],nw:'sine',npk:.08,dec:3.2,gap:[2,4],part:[3,.2]}
+};
+class MusicEngine{
+  constructor(){this.want='story';this.cur=null;this.master=null;this.bus=null;this.timer=null}
+  onReady(){this.setup();this.setTrack(this.want,true)}
+  setup(){
+    if(this.master)return;const c=audio.ctx;
+    this.master=c.createGain();this.master.gain.value=audio.isMuted?0:.5;
+    this.bus=c.createGain();const dl=c.createDelay(1),fb=c.createGain(),lp=c.createBiquadFilter();
+    dl.delayTime.value=.42;fb.gain.value=.42;lp.type='lowpass';lp.frequency.value=2200;
+    this.bus.connect(this.master);this.bus.connect(dl);dl.connect(lp);lp.connect(fb);fb.connect(dl);lp.connect(this.master);
+    this.master.connect(c.destination);
+  }
+  applyMute(){if(this.master&&audio.ctx)this.master.gain.setTargetAtTime(audio.isMuted?0:.5,audio.ctx.currentTime,.3)}
+  setTrack(name,force){
+    this.want=name;
+    if(!audio.initialized||!audio.ctx||!this.master)return;
+    if(this.cur&&this.cur.name===name&&!force)return;
+    const c=audio.ctx,t=c.currentTime;
+    if(this.cur){const o=this.cur.gain;o.gain.cancelScheduledValues(t);o.gain.setTargetAtTime(0,t,.6);setTimeout(()=>{try{o.disconnect()}catch(e){}},3500)}
+    const g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+2.5);g.connect(this.bus);
+    this.cur={name,gain:g,ci:0,np:t+.1,nn:t+1.5};
+    if(!this.timer)this.timer=setInterval(()=>this.tick(),400);
+  }
+  tick(){
+    const c=audio.ctx,k=this.cur;if(!c||!k||c.state!=='running')return;
+    const T=MUSIC[k.name],now=c.currentTime;
+    if(k.np<now-1)k.np=now;if(k.nn<now-1)k.nn=now;
+    while(k.np<now+2){this.pad(T,k,k.np);k.np+=T.padLen}
+    while(k.nn<now+2){this.note(T,k,k.nn);k.nn+=T.gap[0]+Math.random()*(T.gap[1]-T.gap[0])}
+  }
+  pad(T,k,t){
+    const c=audio.ctx,ch=T.chords[k.ci++%T.chords.length],dur=T.padLen*1.35;
+    const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=T.lp;f.connect(k.gain);
+    ch.forEach(m=>[-4,4].forEach(dt=>{
+      const o=c.createOscillator(),g=c.createGain();o.type=T.wave;o.frequency.value=m2f(m);o.detune.value=dt;
+      g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(T.pk,t+T.att);g.gain.linearRampToValueAtTime(T.pk*.8,t+dur*.6);g.gain.linearRampToValueAtTime(.0001,t+dur);
+      o.connect(g);g.connect(f);o.start(t);o.stop(t+dur+.1);
+    }));
+  }
+  pluck(fr,t,wave,pk,dec,dest){
+    const c=audio.ctx,o=c.createOscillator(),g=c.createGain();
+    o.type=wave;o.frequency.value=fr;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(pk,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+dec);
+    o.connect(g);g.connect(dest);o.start(t);o.stop(t+dec+.1);
+  }
+  note(T,k,t){
+    const play=tt=>{
+      const fr=m2f(T.scale[Math.floor(Math.random()*T.scale.length)]);
+      this.pluck(fr,tt,T.nw,T.npk*(.6+Math.random()*.5),T.dec,k.gain);
+      if(T.part[0])this.pluck(fr*T.part[0],tt,'sine',T.npk*T.part[1],T.dec*.4,k.gain);
+    };
+    play(t);if(T.pair&&Math.random()<T.pair)play(t+.14+Math.random()*.2);
+  }
+}
+const music=new MusicEngine();
+function syncAllMuteIcons(){
+  const m=audio.isMuted;
+  document.querySelectorAll('.global-sound-on').forEach(e=>e.classList.toggle('hidden',m));
+  document.querySelectorAll('.global-sound-off').forEach(e=>e.classList.toggle('hidden',!m));
+}
+
+let activePage='story',activeGame=null;
+
+class ScrollytellingIntroController{
+  constructor(){
+    this.section=document.getElementById('storyIntroPage');this.canvas=document.getElementById('scrollyCanvas');this.ctx=this.canvas.getContext('2d');
+    this.width=innerWidth;this.height=innerHeight;this.dpr=Math.min(devicePixelRatio||1,2);
+    this.targetProgress=0;this.smoothProgress=0;this.lastTickProgress=0;this.strands=[];this.dust=[];this.vel=0;this.offscreen=false;this.moundTop=0;this.mound=document.createElement('canvas');
+    this.el={s1:document.getElementById('storyStage1'),s2:document.getElementById('storyStage2'),s3:document.getElementById('storyStage3'),s4:document.getElementById('storyStage4'),bar:document.getElementById('scrollProgressBar'),pct:document.getElementById('scrollPercentText'),lbl:document.getElementById('scrollStageLabel'),card:document.getElementById('portalCtaCard')};
+    this.build();this.resize();
+  }
+  resize(){this.width=innerWidth;this.height=innerHeight;this.dpr=Math.min(devicePixelRatio||1,2);this.canvas.width=this.width*this.dpr;this.canvas.height=this.height*this.dpr;this.buildMound()}
+  buildMound(){
+    const w=this.width,h=this.height,d=this.dpr,c=this.mound;c.width=w*d;c.height=h*d;
+    const g=c.getContext('2d');g.scale(d,d);
+    const top=x=>h*(.9-.12*Math.exp(-Math.pow((x/w-.5)/.3,2)));
+    g.beginPath();g.moveTo(0,h);for(let x=0;x<=w;x+=8)g.lineTo(x,top(x));g.lineTo(w,h);g.closePath();
+    const gr=g.createLinearGradient(0,h*.76,0,h);gr.addColorStop(0,'#A9741F');gr.addColorStop(1,'#6B4010');g.fillStyle=gr;g.fill();
+    const pal=['#FACC15','#EAB308','#D97706','#F59E0B','#B45309','#FDE047'],mind=Math.min(w,h),n=Math.round(w/3.2);
+    g.lineCap='round';
+    for(let i=0;i<n;i++){
+      const x=Math.random()*w,t=top(x),y=t-4+Math.pow(Math.random(),1.6)*(h-t)*.9,len=mind*(.06+Math.random()*.07),a=(Math.random()-.5)*2.4,th=2+Math.random()*3.2,cu=(Math.random()-.5)*14;
+      g.save();g.translate(x,y);g.rotate(a);
+      g.strokeStyle='rgba(20,10,2,.35)';g.lineWidth=th+1;g.beginPath();g.moveTo(-len/2+1.5,2.5);g.quadraticCurveTo(0,cu+2.5,len/2+1.5,2.5);g.stroke();
+      g.strokeStyle=pal[(Math.random()*pal.length)|0];g.lineWidth=th;g.beginPath();g.moveTo(-len/2,0);g.quadraticCurveTo(0,cu,len/2,0);g.stroke();g.restore();
+    }
+    this.moundTop=top(w/2);
+  }
+  build(){
+    const pal=['#FACC15','#EAB308','#D97706','#F59E0B','#B45309','#FDE047'];
+    for(let i=0;i<220;i++){
+      const depth=i/220,angle=Math.random()*Math.PI*2,dist=Math.pow(Math.random(),.72)*.42,sa=angle+(Math.random()-.5)*.5;
+      this.strands.push({normX:Math.cos(angle)*dist,normY:Math.sin(angle)*dist*.82,partDirX:Math.cos(sa),partDirY:Math.sin(sa)*.75,rot:Math.random()*Math.PI*2,rotPush:(Math.random()-.5)*1.1,lengthRatio:.14+Math.random()*.14+depth*.08,thickness:2+depth*3.8,curve:(Math.random()-.5)*24,color:pal[Math.floor(Math.random()*pal.length)],depth});
+    }
+    for(let d=0;d<55;d++)this.dust.push({x:Math.random(),y:Math.random(),r:1.2+Math.random()*2.6,drift:Math.random()*Math.PI*2,depth:.3+Math.random()*.9});
+  }
+  updateScrollTarget(){
+    if(activePage!=='story')return;
+    const rect=this.section.getBoundingClientRect(),dist=this.section.offsetHeight-innerHeight;this.offscreen=rect.bottom<0;
+    if(dist<=0)return;
+    this.targetProgress=Math.min(dist,Math.max(0,-rect.top))/dist;
+  }
+  updateAndRender(dt,now){
+    if(activePage!=='story')return;
+    if(this.offscreen)return;const prev=this.smoothProgress;this.smoothProgress+=(this.targetProgress-this.smoothProgress)*.09;const p=this.smoothProgress;this.vel+=((p-prev)-this.vel)*.25;
+    if(p>.18&&p<.72&&Math.abs(p-this.lastTickProgress)>.032){audio.playScrollRustle(Math.min(1,Math.abs(p-prev)*35));this.lastTickProgress=p}
+    this.overlays(p);this.render(p,now);
+  }
+  overlays(p){
+    const e=this.el,pct=Math.round(p*100);
+    e.bar.style.width=pct+'%';e.pct.textContent=pct+'%';
+    e.s1.style.opacity=Math.max(0,p<.22?1-p/.22:0).toFixed(3);e.s1.style.transform=`translateY(${-p*60}px)`;
+    let o2=0;if(p>=.23&&p<=.58)o2=Math.sin((p-.23)/.35*Math.PI);
+    e.s2.style.opacity=Math.max(0,o2).toFixed(3);e.s2.style.transform=`translateY(${(1-o2)*18}px)`;
+    let o3=0;if(p>=.58&&p<=.85)o3=Math.sin((p-.58)/.27*Math.PI);
+    e.s3.style.opacity=Math.max(0,o3).toFixed(3);e.s3.style.transform=`translateY(${(1-o3)*18}px)`;
+    const o4=p>.92?Math.min(1,(p-.92)/.07):0;
+    e.s4.style.opacity=o4.toFixed(3);e.s4.style.pointerEvents=o4>.5?'auto':'none';
+    e.card.style.transform=`scale(${.92+o4*.08}) translateY(${(1-o4)*24}px)`;
+    e.lbl.textContent=p<.25?'01 / Stillness':p<.6?'02 / Parting Hay':p<.92?'03 / The Needle':'04 / Toybox';
+  }
+  render(p,now){
+    const ctx=this.ctx,w=this.width,h=this.height,cx=w/2,cy=h/2,minDim=Math.min(w,h);
+    ctx.save();ctx.scale(this.dpr,this.dpr);
+    const bg=ctx.createRadialGradient(cx,cy*.85,20,cx,cy,Math.max(w,h)*.78);
+    bg.addColorStop(0,'#4A2C11');bg.addColorStop(.48,'#261508');bg.addColorStop(1,'#0F0803');
+    ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+    ctx.save();
+    const bm=ctx.createLinearGradient(w*.15,0,w*.75,h);
+    bm.addColorStop(0,'rgba(251,191,36,.16)');bm.addColorStop(.5,'rgba(245,158,11,.06)');bm.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=bm;ctx.beginPath();ctx.moveTo(w*.1,0);ctx.lineTo(w*.55,0);ctx.lineTo(w*.95,h);ctx.lineTo(w*.35,h);ctx.closePath();ctx.fill();ctx.restore();
+    const zoom=.82+p*.78,pf=Math.max(0,Math.min(1,(p-.1)/.46)),ep=pf*pf*(3-2*pf);
+    const ns=(.75+Math.min(p,.92)*.55)*(minDim/700),na=Math.min(1,.25+ep*.95);
+    const sc=Math.max(.68,ns),half=95*sc,fall=Math.min(1,p/.92),scE=Math.max(.68,(.75+.92*.55)*(minDim/700)),yEnd=this.moundTop+95*scE+12,ny=-half-20+(yEnd+half+20)*fall,vv=Math.max(-.45,Math.min(.45,this.vel*22));
+    if(this.vel>.0006){const sl=Math.min(minDim*.5,this.vel*28000*(minDim/700)),sg=ctx.createLinearGradient(0,ny-sl,0,ny);sg.addColorStop(0,'rgba(254,243,199,0)');sg.addColorStop(1,`rgba(254,243,199,${Math.min(.35,this.vel*45)})`);ctx.strokeStyle=sg;ctx.lineWidth=3*sc;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(cx,ny-sl);ctx.lineTo(cx,ny-half*.9);ctx.stroke()}
+    ctx.save();ctx.translate(cx,ny);ctx.rotate(-Math.PI/2+vv+Math.sin(now*.0008)*.04);ctx.scale(sc,sc);ctx.globalAlpha=na;
+    const halo=ctx.createRadialGradient(0,0,4,0,0,140);halo.addColorStop(0,`rgba(254,243,199,${.38*ep})`);halo.addColorStop(1,'rgba(254,243,199,0)');
+    ctx.fillStyle=halo;ctx.beginPath();ctx.arc(0,0,140,0,Math.PI*2);ctx.fill();
+    const nH=95,mg=ctx.createLinearGradient(-nH,-4,nH,4);
+    mg.addColorStop(0,'#94A3B8');mg.addColorStop(.35,'#FFFFFF');mg.addColorStop(.65,'#E2E8F0');mg.addColorStop(1,'#64748B');
+    ctx.fillStyle=mg;ctx.beginPath();ctx.moveTo(-nH,0);ctx.quadraticCurveTo(0,-4.5,nH-14,-4.8);ctx.arc(nH-10,0,4.8,-Math.PI/2,Math.PI/2);ctx.quadraticCurveTo(0,4.5,-nH,0);ctx.fill();
+    ctx.strokeStyle='#334155';ctx.lineWidth=1.2;ctx.stroke();
+    ctx.fillStyle='#1E293B';ctx.beginPath();ctx.ellipse(nH-13,0,6.5,1.8,0,0,Math.PI*2);ctx.fill();
+    if(ep>.35){
+      const gs=Math.min(1,(ep-.35)/.5);
+      ctx.save();ctx.translate(-18,-1);ctx.rotate(now*.0012);ctx.fillStyle=`rgba(255,255,255,${.9*gs})`;
+      const ro=26*gs,ri=3.5*gs;ctx.beginPath();
+      for(let k=0;k<8;k++){const r=k%2===0?ro:ri,a=k*Math.PI/4;k===0?ctx.moveTo(Math.cos(a)*r,Math.sin(a)*r):ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}
+      ctx.closePath();ctx.fill();ctx.restore();
+    }
+    ctx.restore();
+    const spread=minDim*.72,push=minDim*.52*ep;
+    for(const s of this.strands){
+      const zf=zoom*(.7+s.depth*.75),bx=cx+s.normX*spread*zf,by=cy+s.normY*spread*zf;
+      const dc=Math.hypot(s.normX,s.normY),cb=Math.max(.25,1.35-dc*1.4),m=push*cb*(.7+s.depth*.6);
+      const px=bx+s.partDirX*m,py=by+s.partDirY*m,half=s.lengthRatio*minDim*zf*.5;
+      ctx.save();ctx.translate(px,py);ctx.rotate(s.rot+s.rotPush*ep);ctx.lineCap='round';
+      ctx.strokeStyle='rgba(10,5,1,.35)';ctx.lineWidth=s.thickness*zf+1;ctx.beginPath();ctx.moveTo(-half+2,3);ctx.quadraticCurveTo(0,s.curve+3,half+2,3);ctx.stroke();
+      ctx.strokeStyle=s.color;ctx.lineWidth=s.thickness*zf;ctx.beginPath();ctx.moveTo(-half,0);ctx.quadraticCurveTo(0,s.curve,half,0);ctx.stroke();
+      ctx.restore();
+    }
+    ctx.drawImage(this.mound,0,0,w,h);
+    const spk=Math.max(0,1-Math.abs(fall-.95)/.06);
+    if(spk>0){ctx.save();ctx.translate(cx,this.moundTop+4);ctx.fillStyle=`rgba(255,255,255,${.9*spk})`;const so=30*spk,si=4*spk;ctx.beginPath();for(let k=0;k<8;k++){const r=k%2===0?so:si,a=k*Math.PI/4;k===0?ctx.moveTo(Math.cos(a)*r,Math.sin(a)*r):ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath();ctx.fill();ctx.restore()}
+    for(const d of this.dust){
+      const y=((d.y-now*.000018*d.depth)%1+1)%1,x=d.x+Math.sin(now*.0007+d.drift)*.025;
+      ctx.fillStyle=`rgba(254,243,199,${.22+d.depth*.25})`;ctx.beginPath();ctx.arc(x*w,y*h,d.r*(.8+p*.4),0,Math.PI*2);ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
+const storyPageEl=document.getElementById('storyIntroPage'),hubPageEl=document.getElementById('gamesHubPage'),hayBridge=document.getElementById('hayBridge'),globalNavEl=document.getElementById('globalNavBar'),
+tabStoryBtn=document.getElementById('tabStoryBtn'),tabHubBtn=document.getElementById('tabHubBtn'),skipIntroPillBtn=document.getElementById('skipIntroPillBtn');
+const gameViews={haystack:document.getElementById('haystackView'),zensand:document.getElementById('zenSandView'),bubble:document.getElementById('bubbleWrapView'),pebble:document.getElementById('pebbleStackView')};
+const TAB_ON='px-3 sm:px-4 py-1.5 rounded-xl font-display text-xs sm:text-sm font-bold transition-colors bg-amber-300 text-stone-950';
+const TAB_OFF='px-3 sm:px-4 py-1.5 rounded-xl font-display text-xs sm:text-sm font-bold transition-colors text-stone-600 hover:bg-stone-200/70';
+
+function switchMainPage(page){
+  audio.playClick(page==='story'?480:580);audio.updateBrushSound(0);bubbleGame.stopTimer();music.setTrack('story');
+  activePage=page;activeGame=null;
+  Object.values(gameViews).forEach(v=>v.classList.add('hidden'));globalNavEl.classList.remove('hidden');
+  if(page==='story'){
+    storyPageEl.classList.remove('hidden');hubPageEl.classList.remove('hidden');hayBridge.classList.remove('hidden');document.body.style.backgroundColor='#140D07';skipIntroPillBtn.classList.remove('hidden');
+    tabStoryBtn.className=TAB_ON;tabHubBtn.className=TAB_OFF;scrollyIntro.resize();scrollyIntro.updateScrollTarget();
+  }else{
+    storyPageEl.classList.add('hidden');hubPageEl.classList.remove('hidden');hayBridge.classList.add('hidden');document.body.style.backgroundColor='#FAF9F6';skipIntroPillBtn.classList.add('hidden');
+    window.scrollTo({top:0,behavior:'instant'});tabHubBtn.className=TAB_ON;tabStoryBtn.className=TAB_OFF;
+  }
+}
+function launchMiniGame(k){
+  audio.playClick(610);audio.updateBrushSound(0);activeGame=k;music.setTrack(k==='zensand'?'zen':k);globalNavEl.classList.add('hidden');
+  Object.keys(gameViews).forEach(g=>gameViews[g].classList.toggle('hidden',g!==k));
+  if(k==='haystack'){haystackGame.resize();haystackGame.initPile(settings.theme)}
+  else if(k==='zensand'){zenSandGame.resize()}
+  else if(k==='bubble'){bubbleGame.buildSheet()}
+  else if(k==='pebble'){pebbleGame.resize();pebbleGame.resetGame()}
+}
+function closeMiniGameToHub(){audio.updateBrushSound(0);activeGame=null;switchMainPage('hub')}
+
+document.querySelectorAll('.tactile-btn,.tactile-card').forEach(el=>el.addEventListener('pointerdown',()=>audio.init()));
+document.getElementById('navBrandBtn').addEventListener('click',()=>{
+  if(activePage==='story')window.scrollTo({top:0,behavior:'smooth'});
+  else{switchMainPage('story');window.scrollTo({top:0,behavior:'instant'})}
+});
+tabStoryBtn.addEventListener('click',()=>switchMainPage('story'));
+tabHubBtn.addEventListener('click',()=>switchMainPage('hub'));
+skipIntroPillBtn.addEventListener('click',()=>hubPageEl.scrollIntoView({behavior:'smooth'}));
+document.getElementById('enterToyboxBtn').addEventListener('click',()=>hubPageEl.scrollIntoView({behavior:'smooth'}));
+document.getElementById('replayStoryBtn').addEventListener('click',()=>{switchMainPage('story');window.scrollTo({top:0,behavior:'instant'})});
+const toggleMute=()=>{audio.toggleMute();syncAllMuteIcons();if(!audio.isMuted)audio.playClick(620)};
+document.getElementById('globalMuteBtn').addEventListener('click',toggleMute);
+document.querySelectorAll('.game-mute-btn').forEach(b=>b.addEventListener('click',toggleMute));
+document.getElementById('launchHaystackCard').addEventListener('click',()=>launchMiniGame('haystack'));
+document.getElementById('launchZenSandCard').addEventListener('click',()=>launchMiniGame('zensand'));
+document.getElementById('launchBubbleCard').addEventListener('click',()=>launchMiniGame('bubble'));
+document.getElementById('launchPebbleCard').addEventListener('click',()=>launchMiniGame('pebble'));
+['Haystack','Zen','Bubble','Pebble'].forEach(n=>document.getElementById('backFrom'+n+'Btn').addEventListener('click',closeMiniGameToHub));
+['pointerdown','touchend','click','keydown'].forEach(ev=>addEventListener(ev,()=>audio.init(),{passive:true}));
+const settings={theme:'hay',needle:'normal',bubble:'normal'};
+function refreshChips(){document.querySelectorAll('.chip[data-kind]').forEach(c=>c.classList.toggle('on',settings[c.dataset.kind]===c.dataset.val))}
+document.querySelectorAll('.chip[data-kind]').forEach(c=>c.addEventListener('click',e=>{e.stopPropagation();settings[c.dataset.kind]=c.dataset.val;audio.playClick(560);refreshChips()}));
+refreshChips();
+
+const HAYSTACK_THEMES={
+  hay:{name:'Golden Haystack',prompt:'Find the Silver Needle',subtitle:'You found the glinting silver needle',emoji:'🪡',bannerGradient:'from-amber-300 via-amber-200 to-orange-200',floorBase:'#382415',floorSeam:'rgba(15,8,3,.45)',sunlightInner:'rgba(251,191,36,.25)',sunlightMid:'rgba(217,119,6,.10)',count:460,springK:.012,damping:.87,colors:['#EAB308','#D97706','#CA8A04','#F59E0B','#B45309','#FACC15']},
+  leaves:{name:'Autumn Leaves',prompt:'Find the Lost Brass Key',subtitle:'You uncovered the vintage brass key',emoji:'🗝️',bannerGradient:'from-orange-300 via-amber-200 to-red-200',floorBase:'#2C241E',floorSeam:'rgba(12,10,8,.48)',sunlightInner:'rgba(249,115,22,.22)',sunlightMid:'rgba(180,83,9,.09)',count:340,springK:.008,damping:.89,colors:['#EA580C','#DC2626','#D97706','#B45309','#9A3412','#F59E0B']},
+  sand:{name:'Beach Sand & Shells',prompt:'Find the Dropped Gold Ring',subtitle:'You spotted the lost gold ring',emoji:'💍',bannerGradient:'from-yellow-200 via-amber-100 to-sky-200',floorBase:'#D6C3A3',floorSeam:'rgba(168,146,112,.35)',sunlightInner:'rgba(255,251,235,.45)',sunlightMid:'rgba(253,230,138,.18)',count:520,springK:.016,damping:.85,colors:['#FDE68A','#FCD34D','#F3E8D2','#E7D5B8','#FFFBEB','#FBBF24']}
+};
+
+const NEEDLE_MODES={
+  normal:{mult:1,size:1,depth:.55,cover:20,glint:true,spring:1,win:30,maxCover:8},
+  hard:{mult:1.4,size:.8,depth:.72,cover:34,glint:'slow',spring:1.5,win:24,maxCover:5},
+  extreme:{mult:1.9,size:.62,depth:.88,cover:54,glint:false,spring:2.2,win:19,maxCover:3}
+};
+class NeedleInAHaystackToy{
+  constructor(){
+    this.canvas=document.getElementById('haystackCanvas');this.ctx=this.canvas.getContext('2d');
+    this.bgCanvas=document.createElement('canvas');this.bgCtx=this.bgCanvas.getContext('2d');
+    this.width=innerWidth;this.height=innerHeight;this.dpr=Math.min(devicePixelRatio||1,2);
+    this.themeKey='hay';this.mode='normal';this.M=NEEDLE_MODES.normal;this.items=[];this.dustMotes=[];this.sparkles=[];this.target=null;
+    this.state='playing';this.startTime=0;this.elapsed=0;this.brushedCount=0;this.toastTimeout=null;
+    this.pointer={x:-999,y:-999,px:-999,py:-999,vx:0,vy:0,active:false};
+    this.bindEvents();
+  }
+  resize(){this.width=innerWidth;this.height=innerHeight;this.dpr=Math.min(devicePixelRatio||1,2);this.canvas.width=this.width*this.dpr;this.canvas.height=this.height*this.dpr;this.buildBackground()}
+  buildBackground(){
+    const th=HAYSTACK_THEMES[this.themeKey];this.bgCanvas.width=this.width*this.dpr;this.bgCanvas.height=this.height*this.dpr;
+    const b=this.bgCtx;b.save();b.scale(this.dpr,this.dpr);b.fillStyle=th.floorBase;b.fillRect(0,0,this.width,this.height);
+    if(this.themeKey==='sand'){
+      b.strokeStyle=th.floorSeam;b.lineWidth=2;
+      for(let y=20;y<this.height;y+=26){b.beginPath();for(let x=0;x<=this.width;x+=40){const wy=y+Math.sin(x*.015+y*.05)*4;x===0?b.moveTo(x,wy):b.lineTo(x,wy)}b.stroke()}
+    }else{
+      const ph=Math.max(56,Math.floor(this.height/10));
+      for(let y=0;y<this.height;y+=ph){b.fillStyle=th.floorSeam;b.fillRect(0,y,this.width,2)}
+    }
+    const cx=this.width/2,cy=this.height/2,g=b.createRadialGradient(cx,cy,15,cx,cy,Math.max(this.width,this.height)*.6);
+    g.addColorStop(0,th.sunlightInner);g.addColorStop(.5,th.sunlightMid);g.addColorStop(1,'rgba(0,0,0,.35)');
+    b.fillStyle=g;b.fillRect(0,0,this.width,this.height);b.restore();
+  }
+  initPile(key='hay'){
+    this.themeKey=key;this.mode=settings.needle;const M=this.M=NEEDLE_MODES[this.mode],th=HAYSTACK_THEMES[key];this.buildBackground();
+    document.getElementById('targetPromptText').textContent=th.prompt;
+    const cx=this.width/2,cy=this.height/2,minDim=Math.min(this.width,this.height),pr=minDim*.34;
+    const ta=Math.random()*Math.PI*2,td=Math.random()*pr*M.depth;
+    this.target={x:cx+Math.cos(ta)*td,y:cy+Math.sin(ta)*td,angle:Math.random()*Math.PI*2,size:Math.max(44,minDim*.072)*M.size,glintTimer:1.5};
+    const sz=()=>key==='hay'?Math.max(54,minDim*.11)*(.75+Math.random()*.6):key==='leaves'?Math.max(24,minDim*.048)*(.8+Math.random()*.5):Math.max(12,minDim*.025)*(.75+Math.random()*.7);
+    this.items=[];
+    const cnt=Math.round(th.count*M.mult);for(let i=0;i<cnt;i++){
+      const r=Math.pow(Math.random(),.65)*pr,t=Math.random()*Math.PI*2,hx=cx+Math.cos(t)*r,hy=cy+Math.sin(t)*r*.86;
+      this.items.push({homeX:hx,homeY:hy,x:hx,y:hy,vx:0,vy:0,angle:Math.random()*Math.PI*2,vAngle:0,size:sz(),thickness:2.2+Math.random()*2,curve:(Math.random()-.5)*14,color:th.colors[Math.floor(Math.random()*th.colors.length)],isShell:key==='sand'&&Math.random()<.16,layer:i/cnt,wasBrushed:false});
+    }
+    for(let k=0;k<M.cover;k++){
+      const hx=this.target.x+(Math.random()-.5)*44,hy=this.target.y+(Math.random()-.5)*44;
+      this.items.push({homeX:hx,homeY:hy,x:hx,y:hy,vx:0,vy:0,angle:Math.random()*Math.PI*2,vAngle:0,size:key==='hay'?Math.max(56,minDim*.11):Math.max(24,minDim*.048),thickness:2.5,curve:(Math.random()-.5)*10,color:th.colors[Math.floor(Math.random()*th.colors.length)],isShell:key==='sand'&&Math.random()<.25,layer:.9,wasBrushed:false});
+    }
+    this.dustMotes=[];
+    for(let m=0;m<32;m++)this.dustMotes.push({x:Math.random()*this.width,y:Math.random()*this.height,vx:(Math.random()-.5)*10,vy:-5-Math.random()*10,r:1.2+Math.random()*2.2,phase:Math.random()*Math.PI*2});
+    this.sparkles=[];this.state='playing';this.startTime=performance.now();this.elapsed=0;this.brushedCount=0;
+    document.getElementById('storyResultModal').classList.add('hidden');
+    if(this.mode!=='normal')this.showToast((this.mode==='hard'?'Hard':'Extreme')+' mode: smaller needle, deeper pile');
+  }
+  triggerBreeze(){
+    audio.playBreeze();
+    const dx=(Math.random()>.35?1:-1)*(150+Math.random()*80),dy=(Math.random()-.5)*90;
+    this.items.forEach(it=>{const g=(.35+it.layer*.85)*(.6+Math.random()*.7);it.vx+=dx*g*.045;it.vy+=dy*g*.045;it.vAngle+=(Math.random()-.5)*.14*g});
+    this.showToast('A gentle breeze parts the top layer...');
+  }
+  showToast(msg){
+    const t=document.getElementById('haystackToast');t.textContent=msg;t.style.opacity='1';clearTimeout(this.toastTimeout);
+    this.toastTimeout=setTimeout(()=>{t.style.opacity='0'},2200);
+  }
+  update(dt){
+    if(activeGame!=='haystack')return;
+    if(this.state==='playing'){this.elapsed=(performance.now()-this.startTime)/1000;document.getElementById('haystackTimer').textContent=this.elapsed.toFixed(1)+'s'}
+    if(this.target)this.target.glintTimer+=dt;
+    const th=HAYSTACK_THEMES[this.themeKey],speed=Math.hypot(this.pointer.vx,this.pointer.vy),br=Math.max(50,Math.min(this.width,this.height)*.08);
+    let ks=0;
+    for(const it of this.items){
+      if(this.pointer.active&&speed>.4){
+        const dx=it.x-this.pointer.x,dy=it.y-this.pointer.y,dist=Math.hypot(dx,dy);
+        if(dist<br){
+          const f=(1-dist/br)**2,nx=dist>.01?dx/dist:Math.cos(it.angle),ny=dist>.01?dy/dist:Math.sin(it.angle),lm=.6+it.layer*.5;
+          it.vx+=(nx*3.5+this.pointer.vx*.15)*f*lm;it.vy+=(ny*3.5+this.pointer.vy*.15)*f*lm;
+          it.vAngle+=(nx*this.pointer.vy-ny*this.pointer.vx)*.0025*f;
+          if(!it.wasBrushed){it.wasBrushed=true;this.brushedCount++}
+        }
+      }
+      it.vx+=(it.homeX-it.x)*th.springK*this.M.spring*.22;it.vy+=(it.homeY-it.y)*th.springK*this.M.spring*.22;
+      it.homeX+=(it.x-it.homeX)*.018;it.homeY+=(it.y-it.homeY)*.018;
+      it.x+=it.vx;it.y+=it.vy;it.angle+=it.vAngle;it.vx*=th.damping;it.vy*=th.damping;it.vAngle*=.86;
+      ks+=Math.abs(it.vx)+Math.abs(it.vy);
+    }
+    const nowMs=performance.now();
+    this.dustMotes.forEach(m=>{
+      if(this.pointer.active){const dx=m.x-this.pointer.x,dy=m.y-this.pointer.y,d=Math.hypot(dx,dy);if(d<110&&d>1){m.vx+=dx/d*18*dt;m.vy+=dy/d*18*dt}}
+      m.x+=m.vx*dt+Math.sin(nowMs*.001+m.phase)*.15;m.y+=m.vy*dt;m.vx*=.96;
+      if(m.y<-10){m.y=this.height+10;m.x=Math.random()*this.width}
+      if(m.x<-10)m.x=this.width+10;if(m.x>this.width+10)m.x=-10;
+    });
+    for(let i=this.sparkles.length-1;i>=0;i--){const s=this.sparkles[i];s.x+=s.vx*dt;s.y+=s.vy*dt;s.vy+=130*dt;s.alpha-=s.decay*dt;if(s.alpha<=0)this.sparkles.splice(i,1)}
+    this.pointer.vx*=.72;this.pointer.vy*=.72;
+    audio.updateBrushSound(Math.min(1,ks/135),this.themeKey);
+  }
+  drawHiddenTarget(ctx){
+    if(!this.target)return;const T=this.target;
+    ctx.save();ctx.translate(T.x,T.y);ctx.rotate(T.angle);const half=T.size/2;
+    ctx.save();ctx.translate(2,4);ctx.strokeStyle='rgba(0,0,0,.4)';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-half,0);ctx.lineTo(half,0);ctx.stroke();ctx.restore();
+    if(this.themeKey==='hay'){
+      const g=ctx.createLinearGradient(-half,-2,half,2);g.addColorStop(0,'#CBD5E1');g.addColorStop(.4,'#FFFFFF');g.addColorStop(1,'#94A3B8');
+      ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-half,0);ctx.quadraticCurveTo(0,-2.2,half-7,-2.3);ctx.arc(half-5,0,2.3,-Math.PI/2,Math.PI/2);ctx.quadraticCurveTo(0,2.2,-half,0);ctx.fill();
+      ctx.strokeStyle='#334155';ctx.lineWidth=.8;ctx.stroke();
+      ctx.fillStyle='#1E293B';ctx.beginPath();ctx.ellipse(half-6.5,0,3.2,.85,0,0,Math.PI*2);ctx.fill();
+    }else if(this.themeKey==='leaves'){
+      ctx.strokeStyle='#FBBF24';ctx.fillStyle='#D97706';ctx.lineWidth=3.2;
+      ctx.beginPath();ctx.arc(half-8,0,7*this.M.size,0,Math.PI*2);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(half-15,0);ctx.lineTo(-half+4,0);ctx.lineTo(-half+4,6);ctx.moveTo(-half+10,0);ctx.lineTo(-half+10,5);ctx.stroke();
+    }else{
+      ctx.scale(this.M.size,this.M.size);ctx.strokeStyle='#F59E0B';ctx.lineWidth=3.8;ctx.beginPath();ctx.arc(0,0,11,0,Math.PI*2);ctx.stroke();
+      ctx.strokeStyle='#FEF08A';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(0,0,11,-.8,1.4);ctx.stroke();
+      ctx.fillStyle='#E0F2FE';ctx.strokeStyle='#0284C7';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,-16);ctx.lineTo(4,-12);ctx.lineTo(0,-9);ctx.lineTo(-4,-12);ctx.closePath();ctx.fill();ctx.stroke();
+    }
+    const per=this.M.glint===true?3.5:this.M.glint==='slow'?7:0,cyc=per?T.glintTimer%per:9;
+    if(cyc<.75){
+      const p=cyc/.75,a=Math.sin(p*Math.PI)*.9;
+      ctx.save();ctx.rotate(-T.angle);ctx.fillStyle=`rgba(255,255,255,${a})`;
+      const ro=8*Math.sin(p*Math.PI),ri=ro*.25;ctx.beginPath();
+      for(let i=0;i<8;i++){const r=i%2===0?ro:ri,an=i*Math.PI/4;i===0?ctx.moveTo(Math.cos(an)*r,Math.sin(an)*r):ctx.lineTo(Math.cos(an)*r,Math.sin(an)*r)}
+      ctx.closePath();ctx.fill();ctx.restore();
+    }
+    ctx.restore();
+  }
+  drawItems(ctx){
+    for(const it of this.items){
+      ctx.save();ctx.translate(it.x,it.y);ctx.rotate(it.angle);
+      if(this.themeKey==='hay'){
+        const half=it.size/2;ctx.lineCap='round';
+        ctx.strokeStyle='rgba(20,10,2,.24)';ctx.lineWidth=it.thickness+.6;ctx.beginPath();ctx.moveTo(-half+1.5,2.5);ctx.quadraticCurveTo(0,it.curve+2.5,half+1.5,2.5);ctx.stroke();
+        ctx.strokeStyle=it.color;ctx.lineWidth=it.thickness;ctx.beginPath();ctx.moveTo(-half,0);ctx.quadraticCurveTo(0,it.curve,half,0);ctx.stroke();
+      }else if(this.themeKey==='leaves'){
+        const s=it.size*.55;
+        ctx.fillStyle='rgba(15,8,4,.25)';ctx.beginPath();ctx.ellipse(2,3,s,s*.58,0,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle=it.color;ctx.beginPath();ctx.moveTo(-s,0);ctx.quadraticCurveTo(0,-s*.85,s,0);ctx.quadraticCurveTo(0,s*.85,-s,0);ctx.fill();
+        ctx.strokeStyle='rgba(255,243,199,.35)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-s*.8,0);ctx.lineTo(s*.85,0);ctx.stroke();
+      }else if(it.isShell){
+        const r=it.size*.65;ctx.fillStyle='#FFF7ED';ctx.strokeStyle='#D97706';ctx.lineWidth=1;
+        ctx.beginPath();ctx.arc(0,0,r,Math.PI,0);ctx.lineTo(0,r*.65);ctx.closePath();ctx.fill();ctx.stroke();
+      }else{ctx.fillStyle=it.color;ctx.beginPath();ctx.arc(0,0,it.size*.42,0,Math.PI*2);ctx.fill()}
+      ctx.restore();
+    }
+  }
+  render(){
+    if(activeGame!=='haystack')return;
+    const ctx=this.ctx;ctx.save();ctx.scale(this.dpr,this.dpr);
+    ctx.drawImage(this.bgCanvas,0,0,this.width,this.height);this.drawHiddenTarget(ctx);this.drawItems(ctx);
+    if(this.pointer.active&&this.state==='playing'){
+      const r=Math.max(50,Math.min(this.width,this.height)*.08),g=ctx.createRadialGradient(this.pointer.x,this.pointer.y,4,this.pointer.x,this.pointer.y,r);
+      g.addColorStop(0,'rgba(255,251,235,.16)');g.addColorStop(1,'rgba(255,251,235,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(this.pointer.x,this.pointer.y,r,0,Math.PI*2);ctx.fill();
+    }
+    ctx.fillStyle=this.themeKey==='sand'?'rgba(255,255,255,.45)':'rgba(254,243,199,.32)';
+    this.dustMotes.forEach(m=>{ctx.beginPath();ctx.arc(m.x,m.y,m.r,0,Math.PI*2);ctx.fill()});
+    this.sparkles.forEach(s=>{ctx.save();ctx.globalAlpha=Math.max(0,s.alpha);ctx.fillStyle='#FEF08A';ctx.beginPath();ctx.arc(s.x,s.y,s.size,0,Math.PI*2);ctx.fill();ctx.restore()});
+    ctx.restore();
+  }
+  handleTap(x,y){
+    audio.init();if(this.state!=='playing'||!this.target)return;
+    const dist=Math.hypot(x-this.target.x,y-this.target.y);let cov=0;
+    for(const it of this.items)if(Math.hypot(it.x-this.target.x,it.y-this.target.y)<25*Math.max(.75,this.M.size))cov++;
+    if(dist<=this.M.win&&cov<=this.M.maxCover){this.triggerWin();return}
+    audio.playBreeze();
+    this.items.forEach(it=>{
+      const dx=it.x-x,dy=it.y-y,d=Math.hypot(dx,dy);
+      if(d<80&&d>.1){const f=(1-d/80)*6.5;it.vx+=dx/d*f;it.vy+=dy/d*f;if(!it.wasBrushed){it.wasBrushed=true;this.brushedCount++}}
+    });
+    if(dist<=this.M.win+15&&cov>this.M.maxCover)this.showToast('You are right over it—brush a little more aside!');
+  }
+  triggerWin(){
+    this.state='won';audio.updateBrushSound(0);audio.playCelebrationChord();
+    for(let i=0;i<45;i++){const a=Math.random()*Math.PI*2,s=45+Math.random()*180;this.sparkles.push({x:this.target.x,y:this.target.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-30,size:3+Math.random()*4,alpha:1,decay:.65+Math.random()*.6})}
+    const th=HAYSTACK_THEMES[this.themeKey];
+    document.getElementById('storyThemeBadge').textContent=th.name+(this.mode==='normal'?'':' · '+this.mode);document.getElementById('storyArtifactIcon').textContent=th.emoji;document.getElementById('storySubtitle').textContent=th.subtitle;
+    document.getElementById('storyTimeStat').textContent=this.elapsed.toFixed(1)+'s';document.getElementById('storyBrushedStat').textContent=this.brushedCount;
+    document.getElementById('storyCardBanner').className=`w-full h-24 rounded-2xl bg-gradient-to-br ${th.bannerGradient} border-2 border-stone-900 flex flex-col items-center justify-center mb-5 relative`;
+    setTimeout(()=>document.getElementById('storyResultModal').classList.remove('hidden'),480);
+  }
+  bindEvents(){
+    this.canvas.addEventListener('pointerdown',e=>{this.pointer.active=true;this.pointer.x=this.pointer.px=e.clientX;this.pointer.y=this.pointer.py=e.clientY;this.handleTap(e.clientX,e.clientY)});
+    addEventListener('pointermove',e=>{
+      if(activeGame!=='haystack')return;
+      if(!this.pointer.active&&e.pointerType==='mouse'){this.pointer.active=true;this.pointer.px=e.clientX;this.pointer.py=e.clientY}
+      if(this.pointer.active){this.pointer.vx=e.clientX-this.pointer.px;this.pointer.vy=e.clientY-this.pointer.py;this.pointer.x=this.pointer.px=e.clientX;this.pointer.y=this.pointer.py=e.clientY}
+    });
+    addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')this.pointer.active=false});
+    document.getElementById('breezeActionBtn').addEventListener('click',()=>{if(this.state==='playing')this.triggerBreeze()});
+    document.getElementById('freshPileBtn').addEventListener('click',()=>{audio.playClick(490);this.initPile(this.themeKey);this.showToast('Fresh pile gathered.')});
+    document.getElementById('playAgainSameBtn').addEventListener('click',()=>{audio.playClick(520);this.initPile(this.themeKey)});
+    document.getElementById('nextThemeBtn').addEventListener('click',closeMiniGameToHub);
+    document.getElementById('copyStoryBtn').addEventListener('click',()=>{
+      audio.playClick(640);const th=HAYSTACK_THEMES[this.themeKey];
+      const text=`${th.emoji} haystack.fun — ${th.name}${this.mode==='normal'?'':' ('+this.mode+')'}\n⏱️ Found in ${this.elapsed.toFixed(1)}s (${this.brushedCount} brushed)`;
+      const lbl=document.getElementById('copyStoryLabel'),ok=()=>{lbl.textContent='Copied to Clipboard!';setTimeout(()=>{lbl.textContent='Copy Result'},2000)};
+      const fallback=()=>{const ta=document.createElement('textarea');ta.value=text;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');ok()}catch(e){}document.body.removeChild(ta)};
+      if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(ok,fallback);else fallback();
+    });
+  }
+}
+
+class ZenSandGardenToy{
+  constructor(){
+    this.canvas=document.getElementById('zenSandCanvas');this.ctx=this.canvas.getContext('2d');
+    this.width=innerWidth;this.height=innerHeight;this.dpr=Math.min(devicePixelRatio||1,2);this.isDrawing=false;this.lastX=0;this.lastY=0;this.stones=[];this.bindEvents();
+  }
+  resize(){this.width=innerWidth;this.height=innerHeight;this.dpr=Math.min(devicePixelRatio||1,2);this.canvas.width=this.width*this.dpr;this.canvas.height=this.height*this.dpr;this.resetSand()}
+  resetSand(){
+    const ctx=this.ctx;ctx.save();ctx.scale(this.dpr,this.dpr);ctx.fillStyle='#EFE6D5';ctx.fillRect(0,0,this.width,this.height);
+    for(let i=0;i<1800;i++){ctx.fillStyle=Math.random()>.5?'rgba(180,160,130,.25)':'rgba(255,255,255,.35)';ctx.fillRect(Math.random()*this.width,Math.random()*this.height,1.5,1.5)}
+    const cx=this.width/2,cy=this.height/2;
+    this.stones=[{x:cx-Math.min(130,this.width*.2),y:cy-30,rx:38,ry:28,rot:-.2},{x:cx+Math.min(120,this.width*.22),y:cy+45,rx:30,ry:22,rot:.35},{x:cx+15,y:cy-Math.min(110,this.height*.18),rx:22,ry:17,rot:.1}];
+    this.stones.forEach(st=>{
+      for(let r=1;r<=4;r++){ctx.strokeStyle='rgba(186,168,138,.55)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(st.x,st.y,st.rx+r*11,st.ry+r*11,st.rot,0,Math.PI*2);ctx.stroke()}
+      this.drawStone(ctx,st);
+    });
+    ctx.restore();
+  }
+  drawStone(ctx,st){
+    ctx.save();ctx.translate(st.x,st.y);ctx.rotate(st.rot);
+    ctx.fillStyle='rgba(41,37,36,.25)';ctx.beginPath();ctx.ellipse(4,6,st.rx,st.ry,0,0,Math.PI*2);ctx.fill();
+    const g=ctx.createRadialGradient(-st.rx*.3,-st.ry*.3,4,0,0,st.rx*1.2);g.addColorStop(0,'#78716C');g.addColorStop(.6,'#57534E');g.addColorStop(1,'#292524');
+    ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,0,st.rx,st.ry,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='rgba(101,163,13,.45)';ctx.beginPath();ctx.ellipse(-st.rx*.25,st.ry*.2,st.rx*.4,st.ry*.3,.2,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+  }
+  rakeStroke(x1,y1,x2,y2){
+    const dist=Math.hypot(x2-x1,y2-y1);if(dist<1)return;
+    const a=Math.atan2(y2-y1,x2-x1),px=-Math.sin(a),py=Math.cos(a),ctx=this.ctx;
+    ctx.save();ctx.scale(this.dpr,this.dpr);ctx.lineCap='round';
+    [-16,-8,0,8,16].forEach(o=>{
+      const ox=px*o,oy=py*o;
+      ctx.strokeStyle='rgba(168,148,118,.65)';ctx.lineWidth=3.2;ctx.beginPath();ctx.moveTo(x1+ox,y1+oy);ctx.lineTo(x2+ox,y2+oy);ctx.stroke();
+      ctx.strokeStyle='rgba(255,252,245,.75)';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(x1+ox-1,y1+oy-1.5);ctx.lineTo(x2+ox-1,y2+oy-1.5);ctx.stroke();
+    });
+    this.stones.forEach(st=>this.drawStone(ctx,st));ctx.restore();
+    audio.updateBrushSound(Math.min(1,dist/24),'zen');
+  }
+  bindEvents(){
+    this.canvas.addEventListener('pointerdown',e=>{audio.init();this.isDrawing=true;this.lastX=e.clientX;this.lastY=e.clientY});
+    addEventListener('pointermove',e=>{if(activeGame!=='zensand'||!this.isDrawing)return;this.rakeStroke(this.lastX,this.lastY,e.clientX,e.clientY);this.lastX=e.clientX;this.lastY=e.clientY});
+    addEventListener('pointerup',()=>{if(activeGame==='zensand'){this.isDrawing=false;audio.updateBrushSound(0)}});
+    document.getElementById('smoothSandBtn').addEventListener('click',()=>{audio.playBreeze();this.resetSand()});
+  }
+}
+
+const BUBBLE_MODES={
+  normal:{tough:0,swipe:true,timer:false,limit:0},
+  hard:{tough:.35,swipe:true,timer:true,limit:0},
+  extreme:{tough:.55,swipe:false,timer:true,limit:45}
+};
+class BubbleWrapToy{
+  constructor(){this.grid=document.getElementById('bubbleGrid');this.countEl=document.getElementById('bubblePopCount');this.poppedCount=0;this.isSwiping=false;this.mode='normal';this.total=0;this.over=false;this.won=false;this.endT=0;this.t0=0;this.timer=null;this.infoEl=document.getElementById('bubbleModeInfo');this.bindEvents()}
+  pop(cell,swipe){
+    const M=BUBBLE_MODES[this.mode];
+    if(this.over||cell.classList.contains('popped'))return;
+    if(swipe&&(!M.swipe||cell.hp>1))return;
+    if(M.timer&&!this.t0)this.startTimer();
+    cell.hp--;
+    if(cell.hp>0){cell.classList.add('dented');audio.playClick(300);return}
+    cell.classList.remove('dented');cell.classList.add('popped');this.poppedCount++;this.countEl.textContent=this.poppedCount;audio.playBubblePop();
+    if(this.poppedCount>=this.total)this.finish(true);
+  }
+  startTimer(){this.t0=performance.now();this.timer=setInterval(()=>{const e=(performance.now()-this.t0)/1000,L=BUBBLE_MODES[this.mode].limit;if(L&&e>=L){this.finish(false);return}this.updateInfo()},100)}
+  stopTimer(){clearInterval(this.timer);this.timer=null}
+  updateInfo(){
+    const M=BUBBLE_MODES[this.mode];let s=' / '+this.total;
+    if(this.over)s+=this.won?' · '+this.endT.toFixed(1)+'s ✓':' · time up';
+    else if(M.timer&&this.t0){const e=(performance.now()-this.t0)/1000;s+=' · '+(M.limit?Math.max(0,M.limit-e).toFixed(1)+'s left':e.toFixed(1)+'s')}
+    this.infoEl.textContent=s;
+  }
+  finish(win){this.over=true;this.won=win;this.endT=this.t0?(performance.now()-this.t0)/1000:0;this.stopTimer();if(win)audio.playCelebrationChord();this.updateInfo()}
+  buildSheet(){
+    this.stopTimer();this.mode=settings.bubble;const M=BUBBLE_MODES[this.mode];this.over=false;this.won=false;this.t0=0;this.grid.innerHTML='';this.poppedCount=0;this.countEl.textContent='0';
+    const n=this.total=innerWidth<640?36:48;this.updateInfo();
+    for(let i=0;i<n;i++){
+      const c=document.createElement('button');c.type='button';c.className='bubble-cell';c.setAttribute('aria-label','Pop bubble');c.hp=Math.random()<M.tough?2:1;if(c.hp>1)c.classList.add('tough');
+      c.addEventListener('pointerdown',e=>{e.preventDefault();this.isSwiping=true;this.pop(c,false)});
+      c.addEventListener('pointerenter',()=>{if(this.isSwiping)this.pop(c,true)});
+      this.grid.appendChild(c);
+    }
+  }
+  bindEvents(){
+    addEventListener('pointerup',()=>{this.isSwiping=false});
+    this.grid.addEventListener('touchmove',e=>{
+      if(activeGame!=='bubble')return;
+      const t=e.touches[0],el=document.elementFromPoint(t.clientX,t.clientY);
+      if(el&&el.classList.contains('bubble-cell'))this.pop(el,true);
+    },{passive:true});
+    document.getElementById('freshSheetBtn').addEventListener('click',()=>{audio.playClick(600);this.buildSheet()});
+  }
+}
+
+class SmoothPebbleStackToy{
+  constructor(){
+    this.canvas=document.getElementById('pebbleCanvas');this.ctx=this.canvas.getContext('2d');
+    this.width=innerWidth;this.height=innerHeight;this.dpr=Math.min(devicePixelRatio||1,2);
+    this.stack=[];this.activeStone=null;this.fallingStones=[];this.bestScore=0;this.cameraY=0;this.targetCameraY=0;
+    this.palette=['#78716C','#57534E','#A8A29E','#64748B','#475569','#84A98C','#52796F'];this.bindEvents();
+  }
+  resize(){this.width=innerWidth;this.height=innerHeight;this.dpr=Math.min(devicePixelRatio||1,2);this.canvas.width=this.width*this.dpr;this.canvas.height=this.height*this.dpr}
+  resetGame(){this.stack=[];this.fallingStones=[];this.cameraY=0;this.targetCameraY=0;this.updateHud();this.spawnNextStone()}
+  getBaseY(){return this.height-135}
+  spawnNextStone(){
+    const n=this.stack.length,prev=n>0?this.stack[n-1]:null;
+    const rx=prev?Math.max(24,prev.rx*(.86+Math.random()*.1)):Math.min(82,this.width*.17),ry=Math.max(13,rx*.34);
+    const topY=prev?prev.y-prev.ry-ry-48:this.getBaseY()-ry-52;
+    this.activeStone={x:this.width/2,y:topY,rx,ry,dir:n%2===0?1:-1,speed:Math.min(340,145+n*14),color:this.palette[n%this.palette.length],dropping:false,vy:0};
+  }
+  dropStone(){if(!this.activeStone||this.activeStone.dropping)return;this.activeStone.dropping=true;this.activeStone.vy=180}
+  update(dt){
+    if(activeGame!=='pebble')return;
+    this.cameraY+=(this.targetCameraY-this.cameraY)*.08;
+    for(let i=this.fallingStones.length-1;i>=0;i--){
+      const f=this.fallingStones[i];f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=680*dt;f.rot+=f.vRot*dt;
+      if(f.y+this.cameraY>this.height+100)this.fallingStones.splice(i,1);
+    }
+    const st=this.activeStone;if(!st)return;
+    if(!st.dropping){
+      const span=Math.min(180,this.width*.32),mid=this.width/2;
+      st.x+=st.dir*st.speed*dt;
+      if(st.x>mid+span){st.x=mid+span;st.dir=-1}else if(st.x<mid-span){st.x=mid-span;st.dir=1}
+    }else{
+      st.vy+=980*dt;st.y+=st.vy*dt;
+      const prev=this.stack.length>0?this.stack[this.stack.length-1]:null,surf=prev?prev.y-prev.ry:this.getBaseY();
+      if(st.y+st.ry>=surf){
+        st.y=surf-st.ry;
+        const sx=prev?prev.x:this.width/2,srx=prev?prev.rx:Math.min(105,this.width*.22),off=st.x-sx;
+        if(Math.abs(off)<=srx*.78){
+          audio.playStoneClack(this.stack.length);
+          this.stack.push({x:st.x,y:st.y,rx:st.rx,ry:st.ry,color:st.color,tilt:off/srx*.08});
+          if(this.stack.length>this.bestScore)this.bestScore=this.stack.length;
+          this.updateHud();
+          if(this.stack.length>4)this.targetCameraY=(this.stack.length-4)*34;
+          this.spawnNextStone();
+        }else{
+          audio.playStoneClack(0);
+          this.fallingStones.push({x:st.x,y:st.y,rx:st.rx,ry:st.ry,color:st.color,vx:off>0?110:-110,vy:-90,rot:0,vRot:off>0?2.8:-2.8});
+          this.activeStone=null;
+          const hint=document.getElementById('pebbleHintBanner');hint.textContent='Off-balance! Starting a fresh cairn...';
+          setTimeout(()=>{if(activeGame==='pebble'){hint.textContent='Tap or click anywhere to drop the river stone gently onto the stack';this.resetGame()}},950);
+        }
+      }
+    }
+  }
+  updateHud(){document.getElementById('pebbleHeightStat').textContent=this.stack.length;document.getElementById('pebbleBestStat').textContent=this.bestScore}
+  drawPebble(ctx,x,y,rx,ry,color,rot=0){
+    ctx.save();ctx.translate(x,y);ctx.rotate(rot);
+    ctx.fillStyle='rgba(28,25,23,.16)';ctx.beginPath();ctx.ellipse(0,ry*.85,rx*.92,ry*.35,0,0,Math.PI*2);ctx.fill();
+    const g=ctx.createRadialGradient(-rx*.32,-ry*.35,2,0,0,rx*1.15);g.addColorStop(0,'#E7E5E4');g.addColorStop(.25,color);g.addColorStop(1,'#1C1917');
+    ctx.fillStyle=g;ctx.strokeStyle='#1C1917';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();
+  }
+  render(){
+    if(activeGame!=='pebble')return;
+    const ctx=this.ctx;ctx.save();ctx.scale(this.dpr,this.dpr);
+    const g=ctx.createLinearGradient(0,0,0,this.height);g.addColorStop(0,'#ECFDF5');g.addColorStop(1,'#D1FAE5');ctx.fillStyle=g;ctx.fillRect(0,0,this.width,this.height);
+    ctx.save();ctx.translate(0,this.cameraY);
+    const by=this.getBaseY(),pw=Math.min(230,this.width*.48);
+    ctx.fillStyle='#B45309';ctx.strokeStyle='#1C1917';ctx.lineWidth=2.5;ctx.beginPath();
+    if(ctx.roundRect)ctx.roundRect(this.width/2-pw/2,by,pw,24,10);else ctx.rect(this.width/2-pw/2,by,pw,24);
+    ctx.fill();ctx.stroke();
+    this.stack.forEach(s=>this.drawPebble(ctx,s.x,s.y,s.rx,s.ry,s.color,s.tilt));
+    if(this.activeStone){
+      const st=this.activeStone;
+      if(!st.dropping){ctx.strokeStyle='rgba(28,25,23,.14)';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(st.x,st.y+st.ry);ctx.lineTo(st.x,by);ctx.stroke();ctx.setLineDash([])}
+      this.drawPebble(ctx,st.x,st.y,st.rx,st.ry,st.color,0);
+    }
+    this.fallingStones.forEach(f=>this.drawPebble(ctx,f.x,f.y,f.rx,f.ry,f.color,f.rot));
+    ctx.restore();ctx.restore();
+  }
+  bindEvents(){
+    this.canvas.addEventListener('pointerdown',e=>{e.preventDefault();audio.init();this.dropStone()});
+    document.getElementById('resetPebbleBtn').addEventListener('click',()=>{audio.playClick(540);this.resetGame()});
+  }
+}
+
+const scrollyIntro=new ScrollytellingIntroController();
+const haystackGame=new NeedleInAHaystackToy();
+const zenSandGame=new ZenSandGardenToy();
+const bubbleGame=new BubbleWrapToy();
+const pebbleGame=new SmoothPebbleStackToy();
+
+addEventListener('scroll',()=>scrollyIntro.updateScrollTarget(),{passive:true});
+addEventListener('resize',()=>{
+  if(activePage==='story')scrollyIntro.resize();
+  if(activeGame==='haystack')haystackGame.resize();
+  if(activeGame==='zensand')zenSandGame.resize();
+  if(activeGame==='pebble')pebbleGame.resize();
+});
+
+let lastTime=performance.now();
+function mainLoop(now){
+  const dt=Math.min(.05,(now-lastTime)/1000);lastTime=now;
+  if(activePage==='story'&&!activeGame)scrollyIntro.updateAndRender(dt,now);
+  else if(activeGame==='haystack'){haystackGame.update(dt);haystackGame.render()}
+  else if(activeGame==='pebble'){pebbleGame.update(dt);pebbleGame.render()}
+  requestAnimationFrame(mainLoop);
+}
+window.onload=()=>{scrollyIntro.updateScrollTarget();requestAnimationFrame(mainLoop)};
+</script>
+</body>
+</html>
